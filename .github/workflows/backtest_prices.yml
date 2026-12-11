@@ -1,13 +1,15 @@
-name: Back-test price history
+name: Price history
 on:
   workflow_dispatch:
+  schedule:
+    - cron: '43 4 * * 0'      # Sundays: month-end closes only change once a month
 permissions:
   contents: write
 concurrency: refresh
 jobs:
   prices:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -15,10 +17,12 @@ jobs:
           node-version: '22'
       - run: npm install --no-save yahoo-finance2@4.0.5
       - run: node backtest/fetch_prices.js
+        env:
+          TICKERS_CSV_URL: ${{ secrets.TICKERS_CSV_URL }}
       - name: Save
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/backtest
-          git diff --cached --quiet || git commit -m "Back-test price history"
+          git add data/backtest data/history
+          git diff --cached --quiet || git commit -m "Price history"
           git pull --rebase && git push
